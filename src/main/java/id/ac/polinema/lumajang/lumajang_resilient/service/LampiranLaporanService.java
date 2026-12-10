@@ -1,4 +1,3 @@
-
 package id.ac.polinema.lumajang.lumajang_resilient.service;
 
 import id.ac.polinema.lumajang.lumajang_resilient.dto.LampiranFileResponse;
@@ -465,7 +464,7 @@ public class LampiranLaporanService {
 
         String peranNormal = peran == null
                 ? ""
-                : peran.toUpperCase(Locale.ROOT);
+                : peran.trim().toUpperCase(Locale.ROOT);
 
         // WARGA hanya boleh mengakses laporan miliknya sendiri
         if ("WARGA".equals(peranNormal)) {
@@ -485,9 +484,8 @@ public class LampiranLaporanService {
             return laporan;
         }
 
-        // PETUGAS dan ADMIN diperbolehkan
-        if ("PETUGAS".equals(peranNormal)
-                || "ADMIN".equals(peranNormal)) {
+        // ADMIN boleh melihat lampiran seluruh laporan.
+        if ("ADMIN".equals(peranNormal)) {
 
             return laporan;
         }

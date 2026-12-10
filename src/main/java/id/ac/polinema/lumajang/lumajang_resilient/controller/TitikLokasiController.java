@@ -79,7 +79,7 @@ public class TitikLokasiController {
 
     // Menambahkan titik lokasi baru
     @PostMapping
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TitikLokasiResponse> buatData(
             @Valid @RequestBody TitikLokasiRequest request) {
 
@@ -93,7 +93,7 @@ public class TitikLokasiController {
 
     // Memperbarui titik lokasi
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TitikLokasiResponse> ubahData(
             @PathVariable Long id,
             @Valid @RequestBody TitikLokasiRequest request) {
@@ -106,7 +106,7 @@ public class TitikLokasiController {
 
     // Menonaktifkan titik lokasi
     @PatchMapping("/{id}/nonaktifkan")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TitikLokasiResponse> nonaktifkan(
             @PathVariable Long id) {
 
@@ -118,7 +118,7 @@ public class TitikLokasiController {
 
     // Mengaktifkan kembali titik lokasi
     @PatchMapping("/{id}/aktifkan")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TitikLokasiResponse> aktifkan(
             @PathVariable Long id) {
 

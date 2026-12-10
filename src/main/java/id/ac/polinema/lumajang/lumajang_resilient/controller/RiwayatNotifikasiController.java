@@ -1,4 +1,3 @@
-
 package id.ac.polinema.lumajang.lumajang_resilient.controller;
 
 import id.ac.polinema.lumajang.lumajang_resilient.dto.RiwayatNotifikasiRequest;
@@ -39,7 +38,7 @@ public class RiwayatNotifikasiController {
 
     // Melihat riwayat notifikasi berdasarkan ID peringatan
     @GetMapping("/peringatan/{idPeringatan}")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<RiwayatNotifikasiResponse>>
             cariBerdasarkanPeringatan(
                     @PathVariable Long idPeringatan) {
@@ -53,7 +52,7 @@ public class RiwayatNotifikasiController {
 
     // Membuat catatan riwayat notifikasi
     @PostMapping
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RiwayatNotifikasiResponse> buatNotifikasi(
             @Valid @RequestBody RiwayatNotifikasiRequest request) {
 
@@ -67,7 +66,7 @@ public class RiwayatNotifikasiController {
 
     // Memperbarui status pengiriman notifikasi
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RiwayatNotifikasiResponse> ubahStatusPengiriman(
             @PathVariable Long id,
             @RequestParam String statusPengiriman,

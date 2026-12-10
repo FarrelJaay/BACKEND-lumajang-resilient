@@ -1,3 +1,4 @@
+
 package id.ac.polinema.lumajang.lumajang_resilient.service;
 
 import id.ac.polinema.lumajang.lumajang_resilient.dto.LaporanWargaRequest;
@@ -51,8 +52,13 @@ public class LaporanWargaService {
         this.riwayatAktivitasService = riwayatAktivitasService;
     }
 
+    // ==========================================
+    // MENGAMBIL SELURUH LAPORAN
+    // ==========================================
+
     // Mengambil seluruh laporan dalam bentuk Entity
     public List<LaporanWarga> cariSemua() {
+
         return laporanWargaRepository.findAll();
     }
 
@@ -66,8 +72,77 @@ public class LaporanWargaService {
                 .toList();
     }
 
+    // ==========================================
+    // MENGAMBIL LAPORAN PUBLIK
+    // ==========================================
+
+    // Hanya laporan yang sudah DIVERIFIKASI yang boleh tampil.
+    // Identitas asli pelapor tidak ditampilkan kepada publik.
+    @Transactional(readOnly = true)
+    public List<LaporanWargaResponse> cariLaporanPublikResponse() {
+
+        return laporanWargaRepository
+                .findByStatusVerifikasi("DIVERIFIKASI")
+                .stream()
+
+                // Mengurutkan laporan terbaru terlebih dahulu.
+                .sorted((laporanA, laporanB) -> {
+
+                    LocalDateTime waktuA =
+                            laporanA.getWaktuLaporan();
+
+                    LocalDateTime waktuB =
+                            laporanB.getWaktuLaporan();
+
+                    if (waktuA == null && waktuB == null) {
+                        return 0;
+                    }
+
+                    if (waktuA == null) {
+                        return 1;
+                    }
+
+                    if (waktuB == null) {
+                        return -1;
+                    }
+
+                    return waktuB.compareTo(waktuA);
+                })
+
+                .map(this::ubahKeResponsePublik)
+                .toList();
+    }
+
+    // Mengubah laporan menjadi response publik.
+    // Nama pelapor dan catatan internal petugas tidak dibuka.
+    private LaporanWargaResponse ubahKeResponsePublik(
+            LaporanWarga laporan) {
+
+        return new LaporanWargaResponse(
+                laporan.getId(),
+                "Warga Lumajang",
+                laporan.getJenisBencana().getNama(),
+                laporan.getWilayah() != null
+                        ? laporan.getWilayah().getNama()
+                        : null,
+                laporan.getJudul(),
+                laporan.getDeskripsi(),
+                laporan.getLatitude(),
+                laporan.getLongitude(),
+                laporan.getStatusVerifikasi(),
+                null,
+                laporan.getWaktuLaporan(),
+                laporan.getWaktuVerifikasi()
+        );
+    }
+
+    // ==========================================
+    // MENGAMBIL LAPORAN BERDASARKAN ID
+    // ==========================================
+
     // Mengambil laporan berdasarkan ID dalam bentuk Entity
     public Optional<LaporanWarga> cariBerdasarkanId(Long id) {
+
         return laporanWargaRepository.findById(id);
     }
 
@@ -85,6 +160,10 @@ public class LaporanWargaService {
 
         return ubahKeResponse(laporan);
     }
+
+    // ==========================================
+    // MENGAMBIL LAPORAN BERDASARKAN STATUS
+    // ==========================================
 
     // Mengambil laporan berdasarkan status dalam bentuk Entity
     public List<LaporanWarga> cariBerdasarkanStatus(
@@ -113,6 +192,7 @@ public class LaporanWargaService {
                 .toUpperCase(Locale.ROOT);
 
         if (!STATUS_DIIZINKAN.contains(status)) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Status harus MENUNGGU, DIVERIFIKASI, atau DITOLAK"
@@ -126,7 +206,10 @@ public class LaporanWargaService {
                 .toList();
     }
 
-    // Mengambil laporan berdasarkan pengguna
+    // ==========================================
+    // MENGAMBIL LAPORAN BERDASARKAN PENGGUNA
+    // ==========================================
+
     public List<LaporanWarga> cariBerdasarkanPengguna(
             Long idPengguna) {
 
@@ -134,7 +217,10 @@ public class LaporanWargaService {
                 .findByPengguna_Id(idPengguna);
     }
 
-    // Mengambil laporan berdasarkan jenis bencana
+    // ==========================================
+    // MENGAMBIL LAPORAN BERDASARKAN JENIS BENCANA
+    // ==========================================
+
     public List<LaporanWarga> cariBerdasarkanJenisBencana(
             Long idJenisBencana) {
 
@@ -142,42 +228,44 @@ public class LaporanWargaService {
                 .findByJenisBencana_Id(idJenisBencana);
     }
 
-    // Membuat laporan baru
+    // ==========================================
+    // MEMBUAT LAPORAN BARU
+    // ==========================================
+
     @Transactional
     public LaporanWargaResponse buatLaporan(
             LaporanWargaRequest request,
             String emailPengguna) {
 
-        Pengguna pengguna = penggunaService
-                .cariBerdasarkanEmail(emailPengguna)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Pengguna tidak ditemukan"));
-
-        if (!Boolean.TRUE.equals(pengguna.getAktif())) {
-            throw new IllegalArgumentException(
-                    "Akun pengguna tidak aktif");
-        }
+        Pengguna pengguna = cariWargaAktif(emailPengguna);
 
         JenisBencana jenisBencana = jenisBencanaService
                 .cariBerdasarkanId(request.getIdJenisBencana())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Jenis bencana tidak ditemukan"));
+                        new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Jenis bencana tidak ditemukan"
+                        ));
 
         if (!Boolean.TRUE.equals(jenisBencana.getAktif())) {
-            throw new IllegalArgumentException(
-                    "Jenis bencana tidak aktif");
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Jenis bencana tidak aktif"
+            );
         }
 
         Wilayah wilayah = null;
 
         if (request.getIdWilayah() != null) {
+
             wilayah = wilayahService
                     .cariBerdasarkanId(request.getIdWilayah())
                     .orElseThrow(() ->
-                            new IllegalArgumentException(
-                                    "Wilayah tidak ditemukan"));
+                            new ResponseStatusException(
+                                    HttpStatus.BAD_REQUEST,
+                                    "Wilayah tidak ditemukan"
+                            ));
         }
 
         LaporanWarga laporan = new LaporanWarga();
@@ -208,16 +296,15 @@ public class LaporanWargaService {
         return ubahKeResponse(tersimpan);
     }
 
-    // Mengambil riwayat laporan milik warga yang sedang login
+    // ==========================================
+    // MENGAMBIL LAPORAN MILIK WARGA
+    // ==========================================
+
     @Transactional(readOnly = true)
     public List<LaporanWargaResponse> cariLaporanSaya(
             String emailPengguna) {
 
-        Pengguna pengguna = penggunaService
-                .cariBerdasarkanEmail(emailPengguna)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Pengguna tidak ditemukan"));
+        Pengguna pengguna = cariWargaAktif(emailPengguna);
 
         return laporanWargaRepository
                 .findByPengguna_Id(pengguna.getId())
@@ -226,49 +313,54 @@ public class LaporanWargaService {
                 .toList();
     }
 
-    // Memverifikasi laporan warga oleh petugas
+    // ==========================================
+    // VERIFIKASI LAPORAN OLEH ADMIN
+    // ==========================================
+
     @Transactional
     public LaporanWargaResponse verifikasiLaporan(
             Long id,
             LaporanVerifikasiRequest request,
-            String emailPetugas) {
+            String emailAdmin) {
 
-        Pengguna petugas = penggunaService
-                .cariBerdasarkanEmail(emailPetugas)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Petugas tidak ditemukan"));
-
-        if (!Boolean.TRUE.equals(petugas.getAktif())) {
-            throw new IllegalArgumentException(
-                    "Akun petugas tidak aktif");
-        }
-
-        if (!"PETUGAS".equals(petugas.getPeran())
-                && !"ADMIN".equals(petugas.getPeran())) {
-
-            throw new IllegalArgumentException(
-                    "Pengguna tidak memiliki hak verifikasi");
-        }
+        Pengguna admin = cariAdminAktif(emailAdmin);
 
         LaporanWarga laporan = laporanWargaRepository
                 .findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Laporan tidak ditemukan"));
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Laporan tidak ditemukan"
+                        ));
 
         if (!"MENUNGGU".equals(laporan.getStatusVerifikasi())) {
-            throw new IllegalArgumentException(
-                    "Laporan sudah pernah diverifikasi");
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Laporan sudah pernah diverifikasi"
+            );
         }
 
-        laporan.setStatusVerifikasi(
-                request.getStatusVerifikasi());
+        String statusBaru = request.getStatusVerifikasi()
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        if (!STATUS_DIIZINKAN.contains(statusBaru)
+                || "MENUNGGU".equals(statusBaru)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Status verifikasi harus DIVERIFIKASI atau DITOLAK"
+            );
+        }
+
+        laporan.setStatusVerifikasi(statusBaru);
 
         laporan.setCatatanPetugas(
-                request.getCatatanPetugas());
+                request.getCatatanPetugas()
+        );
 
-        laporan.setPetugas(petugas);
+        laporan.setPetugas(admin);
         laporan.setWaktuVerifikasi(LocalDateTime.now());
 
         LaporanWarga tersimpan =
@@ -276,9 +368,9 @@ public class LaporanWargaService {
 
         // Mencatat aktivitas verifikasi laporan
         riwayatAktivitasService.catatAktivitas(
-                emailPetugas,
+                emailAdmin,
                 "VERIFIKASI_LAPORAN",
-                "Memverifikasi laporan ID "
+                "Admin memverifikasi laporan ID "
                         + tersimpan.getId()
                         + " dengan status "
                         + tersimpan.getStatusVerifikasi(),
@@ -288,7 +380,76 @@ public class LaporanWargaService {
         return ubahKeResponse(tersimpan);
     }
 
-    // Mengubah Entity menjadi DTO Response
+    // ==========================================
+    // MEMERIKSA AKUN WARGA
+    // ==========================================
+
+    private Pengguna cariWargaAktif(String emailPengguna) {
+
+        Pengguna pengguna = penggunaService
+                .cariBerdasarkanEmail(emailPengguna)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Pengguna tidak ditemukan"
+                        ));
+
+        if (!Boolean.TRUE.equals(pengguna.getAktif())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Akun pengguna tidak aktif"
+            );
+        }
+
+        if (!"WARGA".equals(pengguna.getPeran())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Fitur ini hanya dapat digunakan oleh WARGA"
+            );
+        }
+
+        return pengguna;
+    }
+
+    // ==========================================
+    // MEMERIKSA AKUN ADMIN
+    // ==========================================
+
+    private Pengguna cariAdminAktif(String emailAdmin) {
+
+        Pengguna admin = penggunaService
+                .cariBerdasarkanEmail(emailAdmin)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Admin tidak ditemukan"
+                        ));
+
+        if (!Boolean.TRUE.equals(admin.getAktif())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Akun admin tidak aktif"
+            );
+        }
+
+        if (!"ADMIN".equals(admin.getPeran())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Hanya ADMIN yang boleh memverifikasi laporan"
+            );
+        }
+
+        return admin;
+    }
+
+    // ==========================================
+    // MENGUBAH ENTITY MENJADI DTO RESPONSE
+    // ==========================================
+
     private LaporanWargaResponse ubahKeResponse(
             LaporanWarga laporan) {
 

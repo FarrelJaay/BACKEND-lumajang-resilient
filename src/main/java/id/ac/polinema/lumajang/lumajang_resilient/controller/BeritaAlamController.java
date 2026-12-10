@@ -6,6 +6,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,6 +32,7 @@ public class BeritaAlamController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<BeritaAlam> create(
             @RequestParam("judul") String judul,
             @RequestParam("kategori") String kategori,
@@ -47,6 +49,7 @@ public class BeritaAlamController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<BeritaAlam> update(
             @PathVariable Long id,
             @RequestParam("judul") String judul,
@@ -64,6 +67,7 @@ public class BeritaAlamController {
     }
 
    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         beritaAlamService.deleteBerita(id);
         return ResponseEntity.ok("Berita berhasil dihapus");

@@ -94,9 +94,9 @@ public class PeringatanService {
     @Transactional
     public PeringatanResponse buatPeringatan(
             PeringatanRequest request,
-            String emailPetugas) {
+            String emailAdmin) {
 
-        Pengguna petugas = cariPetugasAktif(emailPetugas);
+        Pengguna admin = cariAdminAktif(emailAdmin);
 
         JenisBencana jenisBencana = jenisBencanaService
                 .cariBerdasarkanId(request.getIdJenisBencana())
@@ -123,7 +123,7 @@ public class PeringatanService {
 
         peringatan.setJenisBencana(jenisBencana);
         peringatan.setWilayah(wilayah);
-        peringatan.setPetugas(petugas);
+        peringatan.setPetugas(admin);
         peringatan.setJudul(request.getJudul());
         peringatan.setPesan(request.getPesan());
         peringatan.setTingkatPeringatan(
@@ -135,11 +135,11 @@ public class PeringatanService {
         Peringatan tersimpan =
                 peringatanRepository.saveAndFlush(peringatan);
 
-        // Mencatat aktivitas petugas
+        // Mencatat aktivitas Admin
         riwayatAktivitasService.catatAktivitas(
-                emailPetugas,
+                emailAdmin,
                 "MEMBUAT_PERINGATAN",
-                "Membuat peringatan dengan ID "
+                "Admin membuat peringatan dengan ID "
                         + tersimpan.getId()
                         + " dan judul: "
                         + tersimpan.getJudul(),
@@ -154,9 +154,9 @@ public class PeringatanService {
     public PeringatanResponse ubahPeringatan(
             Long id,
             PeringatanRequest request,
-            String emailPetugas) {
+            String emailAdmin) {
 
-        Pengguna petugas = cariPetugasAktif(emailPetugas);
+        Pengguna admin = cariAdminAktif(emailAdmin);
 
         Peringatan peringatan = peringatanRepository
                 .findById(id)
@@ -187,7 +187,7 @@ public class PeringatanService {
 
         peringatan.setJenisBencana(jenisBencana);
         peringatan.setWilayah(wilayah);
-        peringatan.setPetugas(petugas);
+        peringatan.setPetugas(admin);
         peringatan.setJudul(request.getJudul());
         peringatan.setPesan(request.getPesan());
         peringatan.setTingkatPeringatan(
@@ -198,11 +198,11 @@ public class PeringatanService {
         Peringatan tersimpan =
                 peringatanRepository.saveAndFlush(peringatan);
 
-        // Mencatat aktivitas pembaruan
+        // Mencatat aktivitas pembaruan oleh Admin
         riwayatAktivitasService.catatAktivitas(
-                emailPetugas,
+                emailAdmin,
                 "MEMPERBARUI_PERINGATAN",
-                "Memperbarui peringatan dengan ID "
+                "Admin memperbarui peringatan dengan ID "
                         + tersimpan.getId(),
                 null
         );
@@ -214,9 +214,9 @@ public class PeringatanService {
     @Transactional
     public PeringatanResponse nonaktifkanPeringatan(
             Long id,
-            String emailPetugas) {
+            String emailAdmin) {
 
-        cariPetugasAktif(emailPetugas);
+        cariAdminAktif(emailAdmin);
 
         Peringatan peringatan = peringatanRepository
                 .findById(id)
@@ -234,11 +234,11 @@ public class PeringatanService {
         Peringatan tersimpan =
                 peringatanRepository.saveAndFlush(peringatan);
 
-        // Mencatat aktivitas penonaktifan
+        // Mencatat aktivitas penonaktifan oleh Admin
         riwayatAktivitasService.catatAktivitas(
-                emailPetugas,
+                emailAdmin,
                 "MENONAKTIFKAN_PERINGATAN",
-                "Menonaktifkan peringatan dengan ID "
+                "Admin menonaktifkan peringatan dengan ID "
                         + tersimpan.getId(),
                 null
         );
@@ -246,28 +246,26 @@ public class PeringatanService {
         return ubahKeResponse(tersimpan);
     }
 
-    // Memeriksa akun petugas
-    private Pengguna cariPetugasAktif(String emailPetugas) {
+    // Memeriksa akun ADMIN yang aktif
+    private Pengguna cariAdminAktif(String emailAdmin) {
 
-        Pengguna petugas = penggunaService
-                .cariBerdasarkanEmail(emailPetugas)
+        Pengguna admin = penggunaService
+                .cariBerdasarkanEmail(emailAdmin)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Pengguna tidak ditemukan"));
 
-        if (!Boolean.TRUE.equals(petugas.getAktif())) {
+        if (!Boolean.TRUE.equals(admin.getAktif())) {
             throw new IllegalArgumentException(
-                    "Akun pengguna tidak aktif");
+                    "Akun admin tidak aktif");
         }
 
-        if (!"PETUGAS".equals(petugas.getPeran())
-                && !"ADMIN".equals(petugas.getPeran())) {
-
+        if (!"ADMIN".equals(admin.getPeran())) {
             throw new IllegalArgumentException(
-                    "Hanya petugas atau admin yang boleh mengelola peringatan");
+                    "Hanya ADMIN yang boleh mengelola peringatan");
         }
 
-        return petugas;
+        return admin;
     }
 
     // Mencari wilayah

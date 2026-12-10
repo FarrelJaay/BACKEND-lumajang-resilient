@@ -36,19 +36,19 @@ public class PeringatanController {
         return ResponseEntity.ok(peringatan);
     }
 
-    // Membuat peringatan baru oleh petugas atau admin
+    // Membuat peringatan baru oleh Admin
     @PostMapping
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PeringatanResponse> buatPeringatan(
             @Valid @RequestBody PeringatanRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         PeringatanResponse response =
                 peringatanService.buatPeringatan(
                         request,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity
@@ -58,19 +58,19 @@ public class PeringatanController {
 
     // Mengubah informasi peringatan
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PeringatanResponse> ubahPeringatan(
             @PathVariable Long id,
             @Valid @RequestBody PeringatanRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         PeringatanResponse response =
                 peringatanService.ubahPeringatan(
                         id,
                         request,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity.ok(response);
@@ -78,17 +78,17 @@ public class PeringatanController {
 
     // Menonaktifkan peringatan
     @PatchMapping("/{id}/nonaktifkan")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PeringatanResponse> nonaktifkanPeringatan(
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         PeringatanResponse response =
                 peringatanService.nonaktifkanPeringatan(
                         id,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity.ok(response);

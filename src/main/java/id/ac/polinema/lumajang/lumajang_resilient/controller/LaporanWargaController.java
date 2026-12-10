@@ -48,6 +48,7 @@ public class LaporanWargaController {
 
     // Membuat laporan baru khusus WARGA
     @PostMapping
+    @PreAuthorize("hasRole('WARGA')")
     public ResponseEntity<LaporanWargaResponse> buatLaporan(
             @Valid @RequestBody LaporanWargaRequest request,
             @AuthenticationPrincipal Jwt jwt) {
@@ -66,12 +67,27 @@ public class LaporanWargaController {
     }
 
     // ==========================================
+    // LAPORAN PUBLIK UNTUK WARGA
+    // ==========================================
+
+    // Bisa dibaca tanpa login.
+    // Hanya laporan berstatus DIVERIFIKASI yang ditampilkan.
+    @GetMapping("/publik")
+    public ResponseEntity<List<LaporanWargaResponse>> cariLaporanPublik() {
+
+        List<LaporanWargaResponse> laporan =
+                laporanWargaService.cariLaporanPublikResponse();
+
+        return ResponseEntity.ok(laporan);
+    }
+
+    // ==========================================
     // MENGAMBIL SELURUH LAPORAN
     // ==========================================
 
-    // Khusus PETUGAS dan ADMIN
+    // Khusus ADMIN
     @GetMapping
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<LaporanWargaResponse>> cariSemuaLaporan(
             @RequestParam(required = false)
             String statusVerifikasi) {
@@ -96,9 +112,9 @@ public class LaporanWargaController {
     // MENGAMBIL DETAIL LAPORAN
     // ==========================================
 
-    // Khusus PETUGAS dan ADMIN
+    // Khusus ADMIN
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LaporanWargaResponse> cariDetail(
             @PathVariable Long id) {
 
@@ -112,7 +128,9 @@ public class LaporanWargaController {
     // MENGAMBIL LAPORAN MILIK SENDIRI
     // ==========================================
 
+    // Khusus WARGA
     @GetMapping("/saya")
+    @PreAuthorize("hasRole('WARGA')")
     public ResponseEntity<List<LaporanWargaResponse>> cariLaporanSaya(
             @AuthenticationPrincipal Jwt jwt) {
 
@@ -128,21 +146,21 @@ public class LaporanWargaController {
     // VERIFIKASI LAPORAN
     // ==========================================
 
-    // PETUGAS dan ADMIN
+    // Khusus ADMIN
     @PatchMapping("/{id}/verifikasi")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LaporanWargaResponse> verifikasiLaporan(
             @PathVariable Long id,
             @Valid @RequestBody LaporanVerifikasiRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         LaporanWargaResponse response =
                 laporanWargaService.verifikasiLaporan(
                         id,
                         request,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity.ok(response);
@@ -156,6 +174,7 @@ public class LaporanWargaController {
             value = "/{id}/lampiran",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
+    @PreAuthorize("hasRole('WARGA')")
     public ResponseEntity<LampiranLaporanResponse> uploadLampiran(
             @PathVariable Long id,
             @RequestParam("file") MultipartFile file,
@@ -180,6 +199,7 @@ public class LaporanWargaController {
     // ==========================================
 
     @GetMapping("/{id}/lampiran")
+    @PreAuthorize("hasAnyRole('WARGA', 'ADMIN')")
     public ResponseEntity<List<LampiranLaporanResponse>> cariLampiran(
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt) {
@@ -202,6 +222,7 @@ public class LaporanWargaController {
     // ==========================================
 
     @GetMapping("/{id}/lampiran/{idLampiran}/file")
+    @PreAuthorize("hasAnyRole('WARGA', 'ADMIN')")
     public ResponseEntity<byte[]> ambilFileLampiran(
             @PathVariable Long id,
             @PathVariable Long idLampiran,

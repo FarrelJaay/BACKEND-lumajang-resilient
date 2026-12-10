@@ -51,17 +51,17 @@ public class KetersediaanAirController {
 
     // Menambahkan data ketersediaan air
     @PostMapping
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<KetersediaanAirResponse> buatData(
             @Valid @RequestBody KetersediaanAirRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         KetersediaanAirResponse response =
                 ketersediaanAirService.buatData(
                         request,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity
@@ -71,19 +71,19 @@ public class KetersediaanAirController {
 
     // Memperbarui data ketersediaan air
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PETUGAS', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<KetersediaanAirResponse> ubahData(
             @PathVariable Long id,
             @Valid @RequestBody KetersediaanAirRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String emailPetugas = jwt.getSubject();
+        String emailAdmin = jwt.getSubject();
 
         KetersediaanAirResponse response =
                 ketersediaanAirService.ubahData(
                         id,
                         request,
-                        emailPetugas
+                        emailAdmin
                 );
 
         return ResponseEntity.ok(response);
